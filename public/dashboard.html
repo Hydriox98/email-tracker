@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>Suivi d'ouverture de mails</title>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; max-width: 900px; margin: 40px auto; background: #f7f7f8; color: #222; }
+  h1 { font-size: 1.4rem; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 20px; }
+  input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+  button { padding: 8px 14px; border: none; border-radius: 6px; background: #2563eb; color: white; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+  th { background: #fafafa; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; }
+  .badge.opened { background: #dcfce7; color: #166534; }
+  .badge.pending { background: #f3f4f6; color: #6b7280; }
+  #result { margin-top: 10px; padding: 10px; background: #eef2ff; border-radius: 6px; font-size: 0.85rem; word-break: break-all; display: none; }
+  code { background: #f3f4f6; padding: 2px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>📬 Suivi d'ouverture de mails</h1>
+
+  <div class="toolbar">
+    <input id="label" placeholder="Nom du mail (ex: Relance client Dupont)" />
+    <button onclick="createTrack()">Créer un pixel de suivi</button>
+  </div>
+  <div id="result"></div>
+
+  <table>
+    <thead>
+      <tr><th>Mail</th><th>Créé le</th><th>Statut</th><th>Ouvertures</th><th>Dernière ouverture</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+<script>
+async function createTrack() {
+  const label = document.getElementById('label').value || 'sans titre';
+  const res = await fetch('/api/new', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label })
+  });
+  const data = await res.json();
+  const box = document.getElementById('result');
+  box.style.display = 'block';
+  box.innerHTML = `Copie ce code dans ton mail (HTML) :<br><code>${data.htmlSnippet.replace(/</g,'&lt;')}</code>`;
+  document.getElementById('label').value = '';
+  loadRows();
+}
+
+async function loadRows() {
+  const res = await fetch('/api/opens');
+  const list = await res.json();
+  const rows = document.getElementById('rows');
+  rows.innerHTML = list.map(t => `
+    <tr>
+      <td>${t.label}</td>
+      <td>${new Date(t.createdAt).toLocaleString('fr-FR')}</td>
+      <td>${t.openCount > 0 ? '<span class="badge opened">Ouvert</span>' : '<span class="badge pending">Pas encore ouvert</span>'}</td>
+      <td>${t.openCount}</td>
+      <td>${t.lastOpen ? new Date(t.lastOpen).toLocaleString('fr-FR') : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+loadRows();
+setInterval(loadRows, 5000); // rafraîchit toutes les 5 secondes
+</script>
+</body>
+</html>

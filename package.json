@@ -1,0 +1,14 @@
+{
+  "name": "email-open-tracker",
+  "version": "1.0.0",
+  "description": "Suivi d'ouverture de mails via pixel invisible",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "uuid": "^9.0.1"
+  }
+}
